@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -55,7 +56,8 @@ const ROLE_REDIRECTS: Record<Role, string> = {
   [Role.patient]: "/patient/prescriptions",
 };
 
-export default function LoginPage() {
+// Inner component that uses useSearchParams — must be inside Suspense
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useAuthStore();
@@ -88,6 +90,104 @@ export default function LoginPage() {
   };
 
   return (
+    <div className="w-full max-w-sm space-y-7">
+      {/* Header */}
+      <div className="space-y-1">
+        <div className="mb-4 flex items-center gap-2 lg:hidden">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
+            <Stethoscope className="h-4 w-4 text-primary-foreground" />
+          </div>
+          <span className="text-sm font-semibold">MedPrescribe</span>
+        </div>
+        <h1 className="text-xl font-semibold tracking-tight">Iniciar sesión</h1>
+        <p className="text-sm text-muted-foreground">
+          Ingresa tus credenciales para continuar
+        </p>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="tu@email.com"
+            autoComplete="email"
+            aria-invalid={!!errors.email}
+            {...register("email")}
+          />
+          {errors.email && (
+            <p className="text-xs text-destructive">{errors.email.message}</p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Contraseña</Label>
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              aria-invalid={!!errors.password}
+              className="pr-9"
+              {...register("password")}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              tabIndex={-1}
+              aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          {errors.password && (
+            <p className="text-xs text-destructive">{errors.password.message}</p>
+          )}
+        </div>
+
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Ingresando...
+            </>
+          ) : (
+            "Ingresar"
+          )}
+        </Button>
+      </form>
+
+      {/* Demo credentials */}
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-muted-foreground">Credenciales de demo</p>
+        <div className="grid gap-2">
+          {DEMO_CREDENTIALS.map((cred) => (
+            <button
+              key={cred.role}
+              type="button"
+              onClick={() => fillCredentials(cred.email, cred.password)}
+              className={`flex items-center gap-3 rounded-lg border p-2.5 text-left text-xs transition-colors ${cred.color}`}
+            >
+              <cred.icon className={`h-4 w-4 shrink-0 ${cred.iconColor}`} />
+              <div className="min-w-0 flex-1">
+                <span className="font-medium">{cred.role}</span>
+                <span className="ml-2 text-muted-foreground">{cred.email}</span>
+              </div>
+              <span className="text-[10px] text-muted-foreground/60">click para llenar</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Left panel — branding */}
       <div className="hidden flex-col justify-between bg-[#0c4a6e] p-10 lg:flex">
@@ -113,105 +213,18 @@ export default function LoginPage() {
             Flujo completo para doctores y pacientes. Crea, gestiona y descarga prescripciones con trazabilidad total.
           </p>
         </div>
-
-        
       </div>
 
-      {/* Right panel — form */}
+      {/* Right panel — form wrapped in Suspense (required by Next.js for useSearchParams) */}
       <div className="flex items-center justify-center p-8">
-        <div className="w-full max-w-sm space-y-7">
-          {/* Header */}
-          <div className="space-y-1">
-            <div className="mb-4 flex items-center gap-2 lg:hidden">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
-                <Stethoscope className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <span className="text-sm font-semibold">MedPrescribe</span>
-            </div>
-            <h1 className="text-xl font-semibold tracking-tight">Iniciar sesión</h1>
-            <p className="text-sm text-muted-foreground">
-              Ingresa tus credenciales para continuar
-            </p>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="tu@email.com"
-                autoComplete="email"
-                aria-invalid={!!errors.email}
-                {...register("email")}
-              />
-              {errors.email && (
-                <p className="text-xs text-destructive">{errors.email.message}</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Contraseña</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                  aria-invalid={!!errors.password}
-                  className="pr-9"
-                  {...register("password")}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  tabIndex={-1}
-                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="text-xs text-destructive">{errors.password.message}</p>
-              )}
-            </div>
-
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Ingresando...
-                </>
-              ) : (
-                "Ingresar"
-              )}
-            </Button>
-          </form>
-
-          {/* Demo credentials */}
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">Credenciales de demo</p>
-            <div className="grid gap-2">
-              {DEMO_CREDENTIALS.map((cred) => (
-                <button
-                  key={cred.role}
-                  type="button"
-                  onClick={() => fillCredentials(cred.email, cred.password)}
-                  className={`flex items-center gap-3 rounded-lg border p-2.5 text-left text-xs transition-colors ${cred.color}`}
-                >
-                  <cred.icon className={`h-4 w-4 shrink-0 ${cred.iconColor}`} />
-                  <div className="min-w-0 flex-1">
-                    <span className="font-medium">{cred.role}</span>
-                    <span className="ml-2 text-muted-foreground">{cred.email}</span>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground/60">click para llenar</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <Suspense fallback={<div className="w-full max-w-sm animate-pulse space-y-4">
+          <div className="h-6 rounded bg-muted w-1/2" />
+          <div className="h-10 rounded bg-muted" />
+          <div className="h-10 rounded bg-muted" />
+          <div className="h-10 rounded bg-muted" />
+        </div>}>
+          <LoginForm />
+        </Suspense>
       </div>
     </div>
   );

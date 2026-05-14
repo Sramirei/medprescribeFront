@@ -7,7 +7,8 @@ const config: Config = {
     "./components/**/*.{ts,tsx}",
     "./app/**/*.{ts,tsx}",
     "./modules/**/*.{ts,tsx}",
-    "./**/*.{ts,tsx}",
+    "./providers/**/*.{ts,tsx}",
+    "./hooks/**/*.{ts,tsx}",
   ],
   theme: {
     container: {
